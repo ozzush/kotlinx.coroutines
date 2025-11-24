@@ -4,6 +4,8 @@ plugins {
     `kotlin-dsl`
 }
 
+extra["build_snapshot_train"] = true
+
 val cacheRedirectorEnabled = System.getenv("CACHE_REDIRECTOR")?.toBoolean() == true
 val buildSnapshotTrain = properties["build_snapshot_train"]?.toString()?.toBoolean() == true
 val kotlinDevUrl = project.providers.gradleProperty("kotlin_repo_url").orNull
