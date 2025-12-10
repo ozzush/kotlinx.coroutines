@@ -1,6 +1,9 @@
 import org.gradle.api.tasks.testing.logging.*
 import org.jetbrains.kotlin.gradle.dsl.*
 import org.jetbrains.kotlin.gradle.dsl.abi.ExperimentalAbiValidation
+import org.jetbrains.kotlin.gradle.targets.js.dsl.KotlinWasmWasiTargetDsl
+import org.jetbrains.kotlin.gradle.targets.wasm.runtime.dsl.runtime
+import kotlin.io.path.absolutePathString
 
 plugins {
     kotlin("multiplatform")
@@ -70,7 +73,7 @@ kotlin {
     }
     @OptIn(org.jetbrains.kotlin.gradle.ExperimentalWasmDsl::class)
     wasmWasi {
-        nodejs()
+        wasmStackSwitching()
         compilations["main"]?.dependencies {
             api("org.jetbrains.kotlinx:atomicfu:${version("atomicfu")}")
         }
@@ -150,5 +153,34 @@ tasks.check {
 tasks.withType<org.jetbrains.kotlin.gradle.tasks.Kotlin2JsCompile>().configureEach {
     compilerOptions {
         freeCompilerArgs.add("-Xwasm-use-new-exception-proposal")
+    }
+}
+
+fun KotlinWasmWasiTargetDsl.wasmStackSwitching() {
+    runtime(
+        "StackSwitching",
+        "1.0"
+    ) {
+        executable("/Users/Veronika.Sirotkina/IdeaProjects/stack-switching/interpreter/wasm")
+
+        runArgs { _, entry ->
+            val newArgs = mutableListOf<String>()
+
+            newArgs.add(entry.normalize().absolutePathString())
+            newArgs.add("-e")
+            newArgs.add("(invoke \"_initialize\") (invoke \"main\")")
+
+            newArgs
+        }
+
+        testArgs { _, entry ->
+            val newArgs = mutableListOf<String>()
+
+            newArgs.add(entry.normalize().absolutePathString())
+            newArgs.add("-e")
+            newArgs.add("(invoke \"_initialize\") (invoke \"startUnitTests\")")
+
+            newArgs
+        }
     }
 }
